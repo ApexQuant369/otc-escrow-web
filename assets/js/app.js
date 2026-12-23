@@ -1,0 +1,18 @@
+'use strict';
+const $=(s,r=document)=>r.querySelector(s); const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const demoOrders=[
+{id:'OTC-000142',type:'Beli',asset:'USDT',amount:'2,500',price:'Rp 15.800',status:'Dalam Escrow',date:'12 Apr 2026'},
+{id:'OTC-000141',type:'Jual',asset:'BTC',amount:'0.05',price:'Rp 850.000.000',status:'Menunggu Deposit',date:'11 Apr 2026'},
+{id:'OTC-000140',type:'Beli',asset:'USDT',amount:'1,000',price:'Rp 15.750',status:'Selesai',date:'10 Apr 2026'},
+{id:'OTC-000139',type:'Jual',asset:'ETH',amount:'1',price:'Rp 48.500.000',status:'Selesai',date:'9 Apr 2026'}
+];
+function esc(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function badge(s){const m={'Selesai':'b-green','Menunggu Deposit':'b-yellow','Dalam Escrow':'b-purple','Dispute':'b-red','Tersedia':'b-green'};return `<span class="badge ${m[s]||'b-blue'}">${esc(s)}</span>`}
+function renderOrders(){const t=$('#orders-body');if(!t)return;const saved=JSON.parse(localStorage.getItem('demoOrders')||'[]');const rows=[...saved,...demoOrders];t.innerHTML=rows.map(o=>`<tr><td>${esc(o.id)}</td><td><span class="badge ${o.type==='Beli'?'b-green':'b-red'}">${esc(o.type)}</span></td><td>${esc(o.asset)}</td><td>${esc(o.amount)}</td><td>${esc(o.price)}</td><td>${badge(o.status)}</td><td>${esc(o.date)}</td></tr>`).join('')}
+function orderForm(){const f=$('#order-form');if(!f)return;const type=$('#type'), asset=$('#asset'), amount=$('#amount'), price=$('#price'), method=$('#method'), out={type:$('#sum-type'),asset:$('#sum-asset'),amount:$('#sum-amount'),price:$('#sum-price'),total:$('#sum-total'),method:$('#sum-method')};
+ const update=()=>{const a=Number(amount.value||0),p=Number(price.value||0);out.type.textContent=type.value;out.asset.textContent=asset.value;out.amount.textContent=a.toLocaleString('id-ID');out.price.textContent=p?`Rp ${p.toLocaleString('id-ID')}`:'Rp 0';out.total.textContent=`Rp ${(a*p).toLocaleString('id-ID')}`;out.method.textContent=method.value};[type,asset,amount,price,method].forEach(x=>x.addEventListener('input',update));update();f.addEventListener('submit',e=>{e.preventDefault();const id='OTC-'+String(Date.now()).slice(-6);const arr=JSON.parse(localStorage.getItem('demoOrders')||'[]');arr.unshift({id,type:type.value,asset:asset.value,amount:Number(amount.value||0).toLocaleString('id-ID'),price:`Rp ${Number(price.value||0).toLocaleString('id-ID')}`,status:'Menunggu Deposit',date:new Date().toLocaleDateString('id-ID')});localStorage.setItem('demoOrders',JSON.stringify(arr));alert(`Order demo ${id} berhasil dibuat. Ini belum terhubung ke dana asli.`);location.href='orders.html'})}
+function marketFilter(){const q=$('#market-q'),body=$('#market-body');if(!q||!body)return;const rows=[
+['OTC-000145','Jual','USDT','1,000','Rp 15.750','Transfer Bank','TraderID'],['OTC-000144','Beli','BTC','0.1','Rp 840.000.000','Transfer Bank','CryptoUser'],['OTC-000143','Jual','ETH','2','Rp 48.000.000','E-Wallet','ETHSeller']];
+const draw=()=>{const term=q.value.toLowerCase();body.innerHTML=rows.filter(r=>r.join(' ').toLowerCase().includes(term)).map(r=>`<tr>${r.map((x,i)=>`<td>${i===1?`<span class="badge ${x==='Beli'?'b-green':'b-red'}">${esc(x)}</span>`:esc(x)}</td>`).join('')}<td>${badge('Tersedia')}</td><td><a class="btn btn-sm" href="order-detail.html">Lihat</a></td></tr>`).join('')};q.addEventListener('input',draw);draw()}
+function disputeForm(){const f=$('#dispute-form');if(!f)return;f.addEventListener('submit',e=>{e.preventDefault();alert('Dispute demo tercatat lokal. Belum dikirim ke backend.');});}
+document.addEventListener('DOMContentLoaded',()=>{renderOrders();orderForm();marketFilter();disputeForm()});
